@@ -1,5 +1,7 @@
 # Unity ZXing.Net QR Code Generator Example
 
+[![GitHub Release](https://img.shields.io/github/v/release/NeferS/unity-qr-generator)](https://github.com/NeferS/unity-qr-generator/releases/latest) [![License](https://img.shields.io/github/license/NeferS/unity-qr-generator)](LICENSE)
+
 This Unity project demonstrates a **basic usage of the [ZXing.Net](https://github.com/micjahn/ZXing.Net)** library to generate QR codes. ZXing.Net is a .NET port of the open-source ZXing ("Zebra Crossing") barcode image processing library, maintained by Michael Jahn.
 
 This project demonstrates the integration of ZXing.Net in Unity 6 using **[UnityNuGet](https://github.com/bdovaz/UnityNuGet) as a package source**.
