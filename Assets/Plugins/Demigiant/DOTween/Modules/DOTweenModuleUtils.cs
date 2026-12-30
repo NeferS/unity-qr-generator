@@ -7,6 +7,9 @@ using UnityEngine;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Core.PathCore;
 using DG.Tweening.Plugins.Options;
+#if UNITY_6000_7_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 #pragma warning disable 1591
 namespace DG.Tweening
@@ -26,8 +29,21 @@ namespace DG.Tweening
 	public static class DOTweenModuleUtils
     {
 #pragma warning disable UDR0001
+#if UNITY_6000_7_OR_NEWER
+        [NoAutoStaticsCleanup]
+#endif
         static bool _initialized;
 #pragma warning restore UDR0001
+        
+        #region RuntimeInitMethods
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RuntimeOnLoad()
+        {
+            _initialized = false;
+        }
+
+        #endregion
 
         #region Reflection
 
