@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, shrink-to-fit=yes">
+    <title>QR Code Generator by NeferCrafts</title>
+    <meta name="description" content="Turn any text or link into a QR code and save it as an image.">
+    <meta name="theme-color" content="#600091">
+    <link rel="icon" type="image/png" href="TemplateData/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="TemplateData/icons/icon-192.png">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script>
+      // The last color picked in the app, saved by Plugins/WebGL/ThemeColor.jslib
+      try {
+        const color = localStorage.getItem("qr-generator-color");
+        if (/^#[0-9a-f]{6}$/i.test(color)) {
+          document.documentElement.style.setProperty("--theme", color);
+          document.querySelector("meta[name=theme-color]").content = color;
+        }
+      } catch { /* Storage is blocked, keep the default color */ }
+    </script>
+  </head>
+  <body>
+    <div class="container" id="container">
+      <canvas class="app" id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+      <div class="loading" id="loading">
+        <div class="card" id="card"><canvas id="code" aria-hidden="true"></canvas></div>
+        <p id="status" role="status">Loading…</p>
+      </div>
+      <p class="message" id="message" hidden></p>
+    </div>
+    <script src="TemplateData/loading.js"></script>
+    <script>
+      const canvas = document.getElementById("unity-canvas");
+      const message = document.getElementById("message");
+
+      function showBanner(text, type) {
+        console[type === "error" ? "error" : "warn"](text);
+        message.textContent = text;
+        message.hidden = false;
+        if (type !== "error") setTimeout(() => { message.hidden = true; }, 5000);
+      }
+
+      const config = {
+        arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+        primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+        secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+#endif
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        fullscreenElementID: "container",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner,
+      };
+
+      const script = document.createElement("script");
+      script.src = "Build/{{{ LOADER_FILENAME }}}";
+      script.onerror = loading.fail;
+      script.onload = () => {
+        createUnityInstance(canvas, config, loading.progress).then(() => {
+          loading.finish();
+          // Only now, so that its downloads don't slow down the first visit
+          if ("serviceWorker" in navigator) navigator.serviceWorker.register("ServiceWorker.js");
+        }).catch(loading.fail);
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

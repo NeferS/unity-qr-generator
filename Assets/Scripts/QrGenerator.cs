@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using ZXing.Common;
 using ZXing;
+using ZXing.QrCode;
 using TMPro;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -13,7 +15,7 @@ public class QrGenerator : MonoBehaviour
     [SerializeField]
     TMP_InputField _textToEncode;
     [SerializeField]
-    RawImage _qrCodeImage;
+    QrCodeView _qrCodeView;
     [SerializeField]
     Button _generateButton;
     [SerializeField]
@@ -24,78 +26,88 @@ public class QrGenerator : MonoBehaviour
     [Tooltip("Optional, confirms downloads on platforms without a system notification")]
     DownloadToast _downloadToast;
 
-    [Header("QR Code Settings")]
+    [Header("Downloaded image")]
     [SerializeField]
     int _qrCodeWidth = 512;
     [SerializeField]
     int _qrCodeHeight = 512;
 
-    const string DefaultText = "Insert a text or link to encode in the QR!";
+    // Encoded when there is no text, so there is always a code to show
+    const string DefaultText = "https://github.com/NeferS/unity-qr-generator";
+
+    string _encodedText;
 
     void Start()
     {
-        _generateButton.onClick.AddListener(() =>
-        {
-            var text = string.IsNullOrWhiteSpace(_textToEncode?.text) ? DefaultText : _textToEncode.text;
-            GenerateQrCode(text);
-        });
+        _generateButton.onClick.AddListener(() => GenerateQrCode());
 
         // Reset and download buttons are optional, a layout may leave them out
         if (_resetButton != null)
         {
             _resetButton.onClick.AddListener(() =>
             {
-                if (_downloadButton != null)
-                    _downloadButton.interactable = false;
-                _qrCodeImage.enabled = false;
+                _textToEncode.text = "";
+                GenerateQrCode();
             });
         }
 
         if (_downloadButton != null)
-        {
-            _downloadButton.interactable = false;
             _downloadButton.onClick.AddListener(DownloadQrCode);
-        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The loading screen has already filled in this code (WebGLTemplates/QrGenerator)
+        GenerateQrCode(animated: false);
+#else
+        GenerateQrCode();
+#endif
     }
 
-    void GenerateQrCode(string text)
+    void GenerateQrCode(bool animated = true)
+    {
+        string text = string.IsNullOrWhiteSpace(_textToEncode.text) ? DefaultText : _textToEncode.text;
+
+        // Without a size or a margin, the matrix has one cell per module
+        var hints = CreateOptions(text, 0, 0, 0).Hints;
+        _qrCodeView.Show(new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints), animated);
+        _encodedText = text;
+    }
+
+    static EncodingOptions CreateOptions(string text, int width, int height, int margin)
+    {
+        var options = new QrCodeEncodingOptions { Width = width, Height = height, Margin = margin };
+        // The default character set (ISO-8859-1) has no euro sign or emoji, and not all scanners read its accents
+        if (text.Any(c => c > 0x7F))
+            options.CharacterSet = "UTF-8";
+        return options;
+    }
+
+    Texture2D CreateImage(string text)
     {
         var writer = new BarcodeWriterPixelData
         {
             Format = BarcodeFormat.QR_CODE,
-            Options = new EncodingOptions
-            {
-                Width = _qrCodeWidth,
-                Height = _qrCodeHeight,
-                Margin = 1
-            }
+            Options = CreateOptions(text, _qrCodeWidth, _qrCodeHeight, 1)
         };
 
         var pixelData = writer.Write(text);
 
         Texture2D texture = new Texture2D(pixelData.Width, pixelData.Height, TextureFormat.RGBA32, false);
-        texture.LoadRawTextureData(pixelData.Pixels);
+        // The writer starts from the top row, textures from the bottom one. As is, the code would be mirrored
+        int stride = pixelData.Width * 4;
+        var flipped = new byte[pixelData.Pixels.Length];
+        for (int row = 0; row < pixelData.Height; row++)
+            Buffer.BlockCopy(pixelData.Pixels, row * stride, flipped, (pixelData.Height - 1 - row) * stride, stride);
+        texture.LoadRawTextureData(flipped);
         texture.Apply();
-
-        _qrCodeImage.enabled = true;
-        _qrCodeImage.texture = texture;
-        _qrCodeImage.rectTransform.sizeDelta = new Vector2(_qrCodeWidth, _qrCodeHeight);
-
-        if (_downloadButton != null)
-            _downloadButton.interactable = true;
+        return texture;
     }
-    
+
     void DownloadQrCode()
     {
-        Texture2D texture = _qrCodeImage.texture as Texture2D;
-        if (texture == null)
-        {
-            Debug.LogWarning("QR code texture is not a Texture2D!");
-            return;
-        }
-
         // Convert texture to PNG bytes
+        Texture2D texture = CreateImage(_encodedText);
         byte[] pngData = texture.EncodeToPNG();
+        Destroy(texture);
         
         // Generate filename with timestamp
         string fileName = $"QRCode_{DateTime.Now:yyyyMMdd_HHmmss}.png";

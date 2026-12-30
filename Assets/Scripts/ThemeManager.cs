@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -103,7 +104,17 @@ public class ThemeManager : MonoBehaviour
             if (graphic != null)
                 graphic.color = new Color(color.r, color.g, color.b, graphic.color.a);
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // For the loading screen of the next visit (Plugins/WebGL/ThemeColor.jslib)
+        SaveThemeColor("#" + ColorUtility.ToHtmlStringRGB(color));
+#endif
     }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    static extern void SaveThemeColor(string color);
+#endif
 
     void ApplyFont()
     {

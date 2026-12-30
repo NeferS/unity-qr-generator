@@ -1,0 +1,56 @@
+@font-face { font-family: "Nova Mono"; src: url("NovaMono.woff2") format("woff2"); }
+
+:root { --theme: #600091; }
+
+body { margin: 0; background: var(--theme); }
+p { margin: 0; }
+
+.container { position: fixed; inset: 0; overflow: hidden; }
+.app { position: absolute; width: 100%; height: 100%; background: var(--theme); outline: none; }
+
+/* loading.js sets --size, --radius and --offset */
+.loading {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 30%, rgb(0 0 0 / .28)) var(--theme);
+  color: rgb(255 255 255 / .85);
+  font: 18px/1.5 "Nova Mono", monospace;
+  text-align: center;
+  transition: opacity .4s;
+}
+.loading p { position: absolute; inset: calc(50% + var(--size) / 2 + 20px) 24px auto; transition: opacity .2s; }
+.card {
+  position: absolute;
+  left: calc(50% - var(--size) / 2);
+  top: calc(50% - var(--size) / 2);
+  box-sizing: border-box;
+  width: var(--size);
+  height: var(--size);
+  padding: calc(var(--size) * .08);
+  border-radius: var(--radius);
+  background: #fff;
+  transition: transform .5s cubic-bezier(.4, 0, .2, 1);
+}
+.card canvas { display: block; width: 100%; height: 100%; }
+
+.placed p { opacity: 0; }
+.placed .card { transform: translateY(var(--offset)); }
+.gone { opacity: 0; pointer-events: none; }
+
+.message {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  max-width: 80%;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #fff;
+  color: #323232;
+  font: 16px/1.4 system-ui, sans-serif;
+  transform: translateX(-50%);
+}
+.message[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}
