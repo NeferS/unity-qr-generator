@@ -113,10 +113,46 @@ jobs:
           path: out
           if-no-files-found: error
 
+  # The Android build job removes the Android SDK to free disk space, so the APK is checked in its own job
+  check-android:
+    name: Check Android signature
+    needs: [version, build-android]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Android
+          path: dist
+
+      # An APK signed with a debug key, or with an old version code, can't be installed as an update
+      - name: Check signature and version code
+        run: |
+          APK="dist/${APP_NAME}-${VERSION}-Android.apk"
+          TOOLS=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
+
+          SIGNATURE=$("${TOOLS}/apksigner" verify --print-certs "${APK}")
+          echo "${SIGNATURE}"
+          if echo "${SIGNATURE}" | grep -q "CN=Android Debug"; then
+            echo "::error::The APK is signed with a debug key instead of the release keystore"
+            exit 1
+          fi
+
+          # Same formula as GameCI: 1.2.3 is 1002003. Version 0.0.0 keeps the project's version code
+          IFS=. read -r MAJOR MINOR PATCH <<< "${VERSION}"
+          EXPECTED=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+          CODE=$("${TOOLS}/aapt2" dump badging "${APK}" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
+          echo "Version code: ${CODE}"
+          if [ "${EXPECTED}" -gt 0 ] && [ "${CODE}" != "${EXPECTED}" ]; then
+            echo "::error::The version code is ${CODE} instead of ${EXPECTED}"
+            exit 1
+          fi
+
   release:
     name: Publish release
     if: github.ref_type == 'tag'
-    needs: [version, build-linux, build-android, windows-installer]
+    needs: [version, build-linux, check-android, windows-installer]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

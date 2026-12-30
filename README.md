@@ -61,6 +61,8 @@ git push origin v1.1.0
 
 The workflow can also be run by hand from the **Actions** tab: it builds everything and uploads the files as workflow artifacts, without publishing a release. The WebGL build is not part of the workflow.
 
+GameCI ignores its Android settings when a build uses a build profile, so [`AndroidReleaseSettings`](Assets/Scripts/Editor/AndroidReleaseSettings.cs) applies the keystore and the version code. The workflow then checks the APK, and doesn't publish the release if it's signed with a debug key.
+
 The Windows installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php) from [`installer/QrGenerator.iss`](installer/QrGenerator.iss). It's not code signed, so Windows SmartScreen shows a warning the first time it runs.
 
 ### Required secrets
