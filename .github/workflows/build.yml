@@ -61,6 +61,8 @@ jobs:
           buildName: ${{ env.APP_NAME }}
           versioning: Custom
           version: ${{ env.VERSION }}
+          # Newer Unity versions only have images of this generation, and the default is still 3
+          containerRegistryImageVersion: 4
           # Only used by the Android build
           androidExportType: androidPackage
           androidKeystoreName: upload.jks
